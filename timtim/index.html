@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Jogos de Associação</title>
 <meta name="claude:search" content="Aplicativo de jogos para crianças pequenas, de cerca de 4 anos, feito para o celular e sem leitura: ligar figuras que combinam, achar a sombra, jogo dos erros, caminho do cachorrinho, caça-palavras com figuras, sequências, contar, qual não combina e jogo da memória. Instruções narradas em voz alta, botões grandes e coloridos, e o nome da criança aparece no topo.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7FD4FF">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Timtim">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -103,6 +110,27 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--coral);outline-
 .end .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px}
 .end .btns button{background:var(--blue);color:#fff;border-radius:20px;padding:14px 22px;font-size:24px;font-weight:800;min-width:140px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
 .end .btns button+button{background:var(--coral)}
+
+.goal{background:var(--card);border-radius:20px;padding:12px 14px;margin-bottom:14px;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+.goal .gt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:20px}
+.goal .gt span{font-size:22px}
+.goal .bar{height:22px;border-radius:12px;background:light-dark(#e8ebf5,#0d1a3a);overflow:hidden;margin:8px 0 6px}
+.goal .bar i{display:block;height:100%;background:linear-gradient(90deg,#22b573,#7be495);border-radius:12px;transition:width .4s}
+.goal .gs{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.goal .adj{display:flex;align-items:center;gap:6px}
+.goal .adj button{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;font-size:22px;font-weight:800;border:0}
+.goal.ok .gt span{color:var(--ok)}
+.pc{font-size:15px;font-weight:800;line-height:1.1}
+.party{position:fixed;inset:0;background:rgba(10,20,50,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.pbox{background:var(--card);border-radius:28px;padding:22px 20px;text-align:center;max-width:380px;width:100%;animation:pop .35s;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.pbox .pb{font-size:90px;line-height:1}
+.pbox h2{font-size:30px;line-height:1.1;margin:8px 0}
+.pbox p{margin:0 0 14px;font-size:20px}
+.pbox button{background:var(--ok);color:#fff;border-radius:18px;padding:12px 34px;font-size:26px;font-weight:800;border:0}
+.inst{display:none;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--blue);color:#fff;border-radius:18px;padding:12px;font-size:20px;font-weight:800;margin-bottom:14px;box-shadow:0 5px 0 rgba(0,0,0,.15);border:0}
+.inst.on{display:flex}
+.ihint{display:none;background:var(--card);border-radius:16px;padding:10px 14px;margin-bottom:14px;font-size:15px;text-align:center}
+.ihint.on{display:block}
 </style>
 <div id="app"></div>
 <script>
@@ -122,6 +150,53 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const NM = () => (DB.name || '').trim();
 const nmSay = () => { const n = NM(); return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ''; };
 const praise = () => { const n = nmSay(); return pick(n ? [`Muito bem, ${n}!`, 'Isso!', `Boa, ${n}!`, 'Acertou!'] : ['Muito bem!', 'Isso!', 'Boa!', 'Acertou!']); };
+
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+DB.days = DB.days || {}; DB.pts = DB.pts || 0; DB.goal = DB.goal || 15; DB.met = DB.met || {};
+const todayHits = () => DB.days[today()] || 0;
+function hit(k) {
+  k = k || 1;
+  const t = today(); DB.days[t] = (DB.days[t] || 0) + k; DB.pts += k;
+  const c = document.getElementById('pc'); if (c) c.textContent = '⭐ ' + DB.days[t] + '/' + DB.goal;
+  if (DB.days[t] >= DB.goal && !DB.met[t]) { DB.met[t] = 1; save(); setTimeout(goalParty, 900); } else save();
+}
+function goalParty() {
+  const n = NM();
+  const d = document.createElement('div'); d.className = 'party';
+  d.innerHTML = '<div class="pbox"><div class="pb">🎉🏅</div><h2>META DE HOJE CUMPRIDA!</h2><p>' + (n ? esc(n.toUpperCase()) + ': ' : '') + '⭐ ' + todayHits() + ' ACERTOS</p><button>OK</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('button').onclick = () => d.remove();
+  setTimeout(() => say('Parabéns' + (n ? ', ' + nmSay() : '') + '! Você cumpriu a meta de hoje! Pode continuar jogando se quiser.'), 300);
+}
+
+let instEvt = null;
+const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; const b = document.getElementById('inst'); if (b) b.classList.add('on'); });
+window.addEventListener('appinstalled', () => { instEvt = null; const b = document.getElementById('inst'); if (b) b.classList.remove('on'); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+function instHTML() {
+  if (standalone()) return '';
+  return '<button class="inst' + (instEvt ? ' on' : '') + '" id="inst">📥 INSTALAR NO APARELHO</button>' +
+    (isIOS && location.protocol === 'https:' ? '<div class="ihint on">Para instalar no iPhone/iPad: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</div>' : '');
+}
+function bindInst() {
+  const b = document.getElementById('inst'); if (!b) return;
+  b.onclick = async () => { if (!instEvt) return; try { instEvt.prompt(); await instEvt.userChoice; } catch (e) {} instEvt = null; b.classList.remove('on'); };
+}
+function goalHTML() {
+  const h = todayHits(), g = DB.goal, ok = h >= g;
+  const met = Object.keys(DB.met).length;
+  return '<div class="goal' + (ok ? ' ok' : '') + '" id="goal"><div class="gt"><b>META DE HOJE</b><span>' + (ok ? '✅ ' : '⭐ ') + h + '/' + g + '</span></div>' +
+    '<div class="bar"><i style="width:' + Math.min(100, Math.round(h / g * 100)) + '%"></i></div>' +
+    '<div class="gs"><span>TOTAL: ' + DB.pts + ' PONTOS · ' + met + (met === 1 ? ' DIA' : ' DIAS') + ' COM META</span>' +
+    '<span class="adj"><button id="gm" aria-label="Diminuir meta">−</button><button id="gp" aria-label="Aumentar meta">+</button></span></div></div>';
+}
+function bindGoal() {
+  const ch = v => { DB.goal = Math.max(5, Math.min(100, DB.goal + v)); save(); const g = document.getElementById('goal'); g.outerHTML = goalHTML(); bindGoal(); };
+  document.getElementById('gm').onclick = () => ch(-5);
+  document.getElementById('gp').onclick = () => ch(5);
+}
 
 // ---------- sound & voice ----------
 let soundOn = true, ac = null;
@@ -208,8 +283,11 @@ function home() {
   const n = NM();
   app.innerHTML = `<div class="hero">${PUP}<div><h1 id="hn">${n ? 'OLÁ, ' + esc(n.toUpperCase()) + '!' : 'OLÁ!'}</h1><p>VAMOS JOGAR?</p></div></div>
   <form class="namebox" id="nf"><input id="nm" maxlength="20" autocomplete="off" placeholder="ESCREVA O NOME DA CRIANÇA" value="${esc(n)}" aria-label="Nome da criança"><button type="submit">OK</button></form>
+  ${goalHTML()}
+  ${instHTML()}
   <div class="tiles">${GAMES.map((g, i) => `<button class="tile" data-i="${i}" style="--c:${g.c}"><b class="${g.silSym ? 'sil' : ''}" style="${g.silSym ? 'filter:brightness(0) invert(1)' : ''}">${g.sym}</b><span>${g.n}</span><i>${'★'.repeat(DB.stars[g.id] || 0)}${'☆'.repeat(3 - (DB.stars[g.id] || 0))}</i></button>`).join('')}</div>
   <div class="foot">Toque em um jogo. 🔈 repete a explicação em voz alta.</div>`;
+  bindGoal(); bindInst();
   $('#nf').onsubmit = e => {
     e.preventDefault();
     DB.name = $('#nm').value.trim(); save();
@@ -224,7 +302,7 @@ let S = null, lock = false;
 function start(g) { lock = false; S = { g, round: 0, err: 0, lvl: DB.lvl[g.id] || 0, streak: 0, wrong: 0, total: g.total || 10 }; next(); }
 function topBar() {
   const n = NM();
-  return `<div class="top"><button class="round" id="back" aria-label="Voltar">←</button><div class="mid"><div class="who">${n ? esc(n.toUpperCase()) : ''}</div><div class="dots">${Array.from({ length: S.total }, (_, i) => `<s class="${i < S.round ? 'd' : i === S.round ? 'n' : ''}"></s>`).join('')}</div></div><button class="round" id="snd" aria-label="Som">${soundOn ? '🔊' : '🔇'}</button></div>`;
+  return `<div class="top"><button class="round" id="back" aria-label="Voltar">←</button><div class="mid"><div class="who">${n ? esc(n.toUpperCase()) : ''}</div><div class="pc" id="pc">⭐ ${todayHits()}/${DB.goal}</div><div class="dots">${Array.from({ length: S.total }, (_, i) => `<s class="${i < S.round ? 'd' : i === S.round ? 'n' : ''}"></s>`).join('')}</div></div><button class="round" id="snd" aria-label="Som">${soundOn ? '🔊' : '🔇'}</button></div>`;
 }
 function head(title, sayText) {
   return topBar() + `<div class="qt">${title}<button id="rep" aria-label="Ouvir">🔈</button></div>`;
@@ -261,7 +339,7 @@ function answer(b, ok) {
   if (lock) return;
   lock = true; S.round++;
   if (ok) {
-    b.classList.add('ok'); beep(true); say(praise());
+    b.classList.add('ok'); beep(true); say(praise()); hit();
     S.wrong = 0; if (++S.streak >= 3 && S.lvl < 3) { S.lvl++; S.streak = 0; }
     setTimeout(() => { lock = false; next(); }, 900);
   } else {
@@ -298,7 +376,7 @@ function ligar() {
     const l = sel.dataset.s === 'L' ? sel : btn, r = sel.dataset.s === 'L' ? btn : sel;
     sel.classList.remove('sel'); sel = null;
     if (L[+l.dataset.i].id === Rr[+r.dataset.i].id) {
-      l.classList.add('done'); r.classList.add('done'); beep(true);
+      l.classList.add('done'); r.classList.add('done'); beep(true); hit();
       const [x1, y1] = center(l, 'L'), [x2, y2] = center(r, 'R');
       svg.insertAdjacentHTML('beforeend', `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#22b573" stroke-width="7" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="7" fill="#22b573"/><circle cx="${x2}" cy="${y2}" r="7" fill="#22b573"/>`);
       if (++done === n) roundDone(miss, 1);
@@ -342,7 +420,7 @@ function dif() {
     if (diffs.has(i)) {
       if (c.classList.contains('f')) return;
       app.querySelectorAll(`.pc[data-i="${i}"]`).forEach(x => x.classList.add('f'));
-      app.querySelectorAll('.found s')[got].classList.add('d'); got++; beep(true);
+      app.querySelectorAll('.found s')[got].classList.add('d'); got++; beep(true); hit();
       if (got === nd) roundDone(miss, 2);
     } else { miss++; beep(false); c.classList.remove('miss'); void c.offsetWidth; c.classList.add('miss'); }
   });
@@ -395,7 +473,7 @@ function maze() {
     for (const [d, [dx, dy]] of Object.entries(D)) {
       if (x + dx === cx && y + dy === cy && open[y][x].has(d)) {
         path.push([cx, cy]); draw();
-        if (cx === n - 1 && cy === n - 1) { done = true; beep(true); roundDone(0, 0); }
+        if (cx === n - 1 && cy === n - 1) { done = true; beep(true); hit(); roundDone(0, 0); }
         return;
       }
     }
@@ -446,7 +524,7 @@ function caca() {
     on.add(i); b.classList.add('on');
     cells.forEach((cs, k) => {
       if (!foundW.has(k) && cs.every(c => on.has(c))) {
-        foundW.add(k); beep(true); app.querySelector(`.word[data-w="${k}"]`).classList.add('done');
+        foundW.add(k); beep(true); hit(); app.querySelector(`.word[data-w="${k}"]`).classList.add('done');
         if (foundW.size === words.length) roundDone(miss, 1); else say(`Achou ${words[k][0].toLowerCase()}!`);
       }
     });
@@ -470,7 +548,7 @@ function mem() {
     if (open.length < 2) return;
     const [x, y] = open; open = [];
     if (cards[x] === cards[y]) {
-      beep(true); setTimeout(() => { els[x].classList.add('done'); els[y].classList.add('done'); }, 250);
+      beep(true); hit(); setTimeout(() => { els[x].classList.add('done'); els[y].classList.add('done'); }, 250);
       if (++done === np) roundDone(Math.max(0, miss - np), np);
     } else {
       busy = true; miss++;

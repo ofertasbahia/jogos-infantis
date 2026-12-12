@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Jogos do Joca</title>
 <meta name="claude:search" content="Aplicativo de jogos educativos para crianças, feito para o celular, com soma, subtração, multiplicação, sequências, qual não combina, balança de símbolos, qual é maior, jogo da memória de contas e sudoku de figuras. A criança toca em botões grandes e ouve as instruções em voz alta, quase sem precisar ler. Visual alegre e colorido, com estrelas e troféu ao final.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFD23F">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Joca">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +95,27 @@ button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .end .btns button+button{background:var(--coral)}
 .burst{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:120px;animation:pop .3s}
 .foot{text-align:center;color:var(--muted);font-size:14px;margin-top:16px}
+
+.goal{background:var(--card);border-radius:20px;padding:12px 14px;margin-bottom:14px;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+.goal .gt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:20px}
+.goal .gt span{font-size:22px}
+.goal .bar{height:22px;border-radius:12px;background:light-dark(#e8ebf5,#0d1a3a);overflow:hidden;margin:8px 0 6px}
+.goal .bar i{display:block;height:100%;background:linear-gradient(90deg,#22b573,#7be495);border-radius:12px;transition:width .4s}
+.goal .gs{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.goal .adj{display:flex;align-items:center;gap:6px}
+.goal .adj button{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;font-size:22px;font-weight:800;border:0}
+.goal.ok .gt span{color:var(--ok)}
+.pc{font-size:15px;font-weight:800;line-height:1.1}
+.party{position:fixed;inset:0;background:rgba(10,20,50,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.pbox{background:var(--card);border-radius:28px;padding:22px 20px;text-align:center;max-width:380px;width:100%;animation:pop .35s;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.pbox .pb{font-size:90px;line-height:1}
+.pbox h2{font-size:30px;line-height:1.1;margin:8px 0}
+.pbox p{margin:0 0 14px;font-size:20px}
+.pbox button{background:var(--ok);color:#fff;border-radius:18px;padding:12px 34px;font-size:26px;font-weight:800;border:0}
+.inst{display:none;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--blue);color:#fff;border-radius:18px;padding:12px;font-size:20px;font-weight:800;margin-bottom:14px;box-shadow:0 5px 0 rgba(0,0,0,.15);border:0}
+.inst.on{display:flex}
+.ihint{display:none;background:var(--card);border-radius:16px;padding:10px 14px;margin-bottom:14px;font-size:15px;text-align:center}
+.ihint.on{display:block}
 </style>
 <div id="app"></div>
 <script>
@@ -107,6 +135,53 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const NM = () => (DB.name || '').trim();
 const nmSay = () => { const n = NM(); return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ''; };
 const praise = () => { const n = nmSay(); return pick(n ? [`Muito bem, ${n}!`, 'Isso!', `Boa, ${n}!`, 'Acertou!'] : ['Muito bem!', 'Isso!', 'Boa!', 'Acertou!']); };
+
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+DB.days = DB.days || {}; DB.pts = DB.pts || 0; DB.goal = DB.goal || 20; DB.met = DB.met || {};
+const todayHits = () => DB.days[today()] || 0;
+function hit(k) {
+  k = k || 1;
+  const t = today(); DB.days[t] = (DB.days[t] || 0) + k; DB.pts += k;
+  const c = document.getElementById('pc'); if (c) c.textContent = '⭐ ' + DB.days[t] + '/' + DB.goal;
+  if (DB.days[t] >= DB.goal && !DB.met[t]) { DB.met[t] = 1; save(); setTimeout(goalParty, 900); } else save();
+}
+function goalParty() {
+  const n = NM();
+  const d = document.createElement('div'); d.className = 'party';
+  d.innerHTML = '<div class="pbox"><div class="pb">🎉🏅</div><h2>META DE HOJE CUMPRIDA!</h2><p>' + (n ? esc(n.toUpperCase()) + ': ' : '') + '⭐ ' + todayHits() + ' ACERTOS</p><button>OK</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('button').onclick = () => d.remove();
+  setTimeout(() => say('Parabéns' + (n ? ', ' + nmSay() : '') + '! Você cumpriu a meta de hoje! Pode continuar jogando se quiser.'), 300);
+}
+
+let instEvt = null;
+const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; const b = document.getElementById('inst'); if (b) b.classList.add('on'); });
+window.addEventListener('appinstalled', () => { instEvt = null; const b = document.getElementById('inst'); if (b) b.classList.remove('on'); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+function instHTML() {
+  if (standalone()) return '';
+  return '<button class="inst' + (instEvt ? ' on' : '') + '" id="inst">📥 INSTALAR NO APARELHO</button>' +
+    (isIOS && location.protocol === 'https:' ? '<div class="ihint on">Para instalar no iPhone/iPad: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</div>' : '');
+}
+function bindInst() {
+  const b = document.getElementById('inst'); if (!b) return;
+  b.onclick = async () => { if (!instEvt) return; try { instEvt.prompt(); await instEvt.userChoice; } catch (e) {} instEvt = null; b.classList.remove('on'); };
+}
+function goalHTML() {
+  const h = todayHits(), g = DB.goal, ok = h >= g;
+  const met = Object.keys(DB.met).length;
+  return '<div class="goal' + (ok ? ' ok' : '') + '" id="goal"><div class="gt"><b>META DE HOJE</b><span>' + (ok ? '✅ ' : '⭐ ') + h + '/' + g + '</span></div>' +
+    '<div class="bar"><i style="width:' + Math.min(100, Math.round(h / g * 100)) + '%"></i></div>' +
+    '<div class="gs"><span>TOTAL: ' + DB.pts + ' PONTOS · ' + met + (met === 1 ? ' DIA' : ' DIAS') + ' COM META</span>' +
+    '<span class="adj"><button id="gm" aria-label="Diminuir meta">−</button><button id="gp" aria-label="Aumentar meta">+</button></span></div></div>';
+}
+function bindGoal() {
+  const ch = v => { DB.goal = Math.max(5, Math.min(100, DB.goal + v)); save(); const g = document.getElementById('goal'); g.outerHTML = goalHTML(); bindGoal(); };
+  document.getElementById('gm').onclick = () => ch(-5);
+  document.getElementById('gp').onclick = () => ch(5);
+}
 
 // ---------- sound & voice ----------
 let soundOn = true, ac = null;
@@ -273,8 +348,11 @@ function home() {
   try { speechSynthesis.cancel(); } catch (e) {}
   app.innerHTML = `<div class="home"><div class="hero">${PUP}<div><h1 id="hn">${NM() ? esc(NM().toUpperCase()) : 'OLÁ!'}</h1><p>JOGOS DE LÓGICA E MATEMÁTICA</p></div></div>
   <form class="namebox" id="nf"><input id="nm" maxlength="20" autocomplete="off" placeholder="ESCREVA O NOME DA CRIANÇA" value="${esc(NM())}" aria-label="Nome da criança"><button type="submit">OK</button></form>
+  ${goalHTML()}
+  ${instHTML()}
   <div class="tiles">${GAMES.map((g, i) => `<button class="tile" data-i="${i}" style="--c:${g.c}"><b>${g.sym}</b><span>${g.n}</span><i>${'★'.repeat(DB.stars[g.id] || 0)}${'☆'.repeat(3 - (DB.stars[g.id] || 0))}</i></button>`).join('')}</div>
   <div class="foot">Toque em um jogo. 🔈 repete a pergunta em voz alta.</div></div>`;
+  bindGoal(); bindInst();
   $('#nf').onsubmit = e => {
     e.preventDefault(); DB.name = $('#nm').value.trim(); save(); $('#nm').blur();
     $('#hn').textContent = NM() ? NM().toUpperCase() : 'OLÁ!';
@@ -289,7 +367,7 @@ function start(g) {
   next();
 }
 function topBar() {
-  return `<div class="top"><button class="round" id="back" aria-label="Voltar">←</button><div class="mid"><div class="who">${esc(NM().toUpperCase())}</div><div class="dots">${Array.from({ length: S.total }, (_, i) => `<s class="${i < S.round ? 'd' : i === S.round ? 'n' : ''}"></s>`).join('')}</div></div><button class="round" id="snd" aria-label="Som">${soundOn ? '🔊' : '🔇'}</button></div>`;
+  return `<div class="top"><button class="round" id="back" aria-label="Voltar">←</button><div class="mid"><div class="who">${esc(NM().toUpperCase())}</div><div class="pc" id="pc">⭐ ${todayHits()}/${DB.goal}</div><div class="dots">${Array.from({ length: S.total }, (_, i) => `<s class="${i < S.round ? 'd' : i === S.round ? 'n' : ''}"></s>`).join('')}</div></div><button class="round" id="snd" aria-label="Som">${soundOn ? '🔊' : '🔇'}</button></div>`;
 }
 function bindTop(sayText) {
   $('#back').onclick = home;
@@ -320,7 +398,7 @@ function answer(b, ok) {
   if (lock) return;
   lock = true; S.round++;
   if (ok) {
-    b.classList.add('ok'); beep(true); adapt(true);
+    b.classList.add('ok'); beep(true); adapt(true); hit();
     say(praise());
     setTimeout(() => { lock = false; next(); }, 900);
   } else {
@@ -362,7 +440,7 @@ function memGame() {
     if (open.length < 2) return;
     const [x, y] = open; open = [];
     if (cards[x].p === cards[y].p) {
-      beep(true);
+      beep(true); hit();
       setTimeout(() => { els[x].classList.add('done'); els[y].classList.add('done'); }, 250);
       if (++done === pairs.length) {
         S.err += Math.max(0, miss - pairs.length);
@@ -418,7 +496,7 @@ function sudGame() {
     if (sel < 0) return;
     const r = sel >> 2, k = sel & 3, v = +b.dataset.v, c = cells[sel];
     if (s[r][k] === v) {
-      g[r][k] = v; c.textContent = sym[v]; c.classList.remove('sel'); c.classList.add('g'); beep(true); left--;
+      g[r][k] = v; c.textContent = sym[v]; c.classList.remove('sel'); c.classList.add('g'); beep(true); left--; hit();
       if (left === 0) {
         S.err += mistakes; if (mistakes <= 1 && S.lvl < 4) S.lvl++; else if (mistakes > 4 && S.lvl > 0) S.lvl--;
         DB.lvl[S.g.id] = S.lvl; save(); S.round++; say(praise()); setTimeout(next, 1100); return;
