@@ -53,6 +53,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid
 .age{background:var(--card);border-radius:16px;padding:6px 0 4px;font-size:26px;font-weight:800;line-height:1;display:flex;flex-direction:column;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.12)}
 .age small{font-size:10px;letter-spacing:.5px;margin-top:2px;color:var(--muted)}
 .age.on{background:#E4007C;color:#fff}.age.on small{color:#cfd8ff}
+.sexo{display:flex;gap:8px;margin:-4px 0 12px}
+.sexo button{flex:1;background:var(--card);border-radius:14px;padding:8px;font-size:16px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.sexo button.on{background:#151311;color:#F3EAD7}
 .pick{background:var(--card);border-radius:20px;padding:22px;text-align:center;font-size:22px;font-weight:800;box-shadow:0 5px 0 rgba(0,0,0,.12)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .tile{background:var(--c);color:#fff;border-radius:8px;padding:10px 6px 8px;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .1s;text-align:center}
@@ -194,7 +197,13 @@ DB.name = DB.name || ''; DB.stars = DB.stars || {}; DB.lvl = DB.lvl || {}; DB.go
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const NM = () => (DB.name || '').trim();
 const nmSay = () => { const n = NM(); return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ''; };
-const praise = () => { const n = nmSay(); return pick(n ? [`Muito bem, ${n}!`, 'Excelente!', `Perfeito, ${n}!`, 'Que beleza!', 'Isso mesmo!'] : ['Muito bem!', 'Excelente!', 'Perfeito!', 'Que beleza!', 'Isso mesmo!']); };
+const RET = () => DB.sexo === 'm' ? 'retado' : DB.sexo === 'f' ? 'retada' : '';
+const praise = () => {
+  const n = nmSay(), r = RET();
+  const base = ['Massa!', 'Show!', 'Porretada!', n ? `Massa, ${n}!` : 'Muito bem!', n ? `Show, ${n}!` : 'Isso mesmo!'];
+  if (r) base.push(n ? `${n}, você é ${r}!` : `Você é ${r}!`, `Você é ${r} demais!`);
+  return pick(base);
+};
 const NUMW = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez'];
 
 // ================= sound & voice =================
@@ -433,9 +442,9 @@ function hit() {
 }
 function goalParty() {
   const n = NM(), d = document.createElement('div'); d.className = 'party';
-  d.innerHTML = `<div class="pbox"><div class="pb">🎉🏅</div><h2>META DE HOJE CUMPRIDA!</h2><p>${n ? esc(n.toUpperCase()) + ': ' : ''}⭐ ${todayHits()} ACERTOS</p><div class="fact"><b>Cultura da Bahia:</b> ${esc(fact())}</div><button>OK</button></div>`;
+  d.innerHTML = `<div class="pbox"><div class="pb">🎉🏅</div><h2>PORRETADA! META DE HOJE CUMPRIDA!</h2><p>${n ? esc(n.toUpperCase()) + ': ' : ''}⭐ ${todayHits()} ACERTOS</p><div class="fact"><b>Cultura da Bahia:</b> ${esc(fact())}</div><button>OK</button></div>`;
   document.body.appendChild(d); d.querySelector('button').onclick = () => d.remove();
-  setTimeout(() => say(`Parabéns${n ? ', ' + nmSay() : ''}! Você cumpriu a meta de hoje. Você sabia? ${fact()}`), 300);
+  setTimeout(() => say(`Massa${n ? ', ' + nmSay() : ''}! Você cumpriu a meta de hoje${RET() ? '. Você é ' + RET() + ' demais' : ''}! Você sabia? ${fact()}`), 300);
 }
 function goalHTML() {
   const h = todayHits(), g = goalOf(), ok = h >= g, met = Object.keys(DB.met).filter(k => k.endsWith('|' + AGE())).length;
@@ -484,6 +493,7 @@ function home() {
 <g stroke="#151311" stroke-width="2" stroke-linejoin="round"><path d="M-6,162 C6,120 34,104 66,112 C44,120 30,136 24,162Z" fill="#00A651"/><path d="M-4,118 C18,96 46,98 60,112 C40,108 18,112 -4,130Z" fill="#4CAF50"/><path d="M30,162 C40,140 58,132 76,138 C62,142 50,150 46,162Z" fill="#007A3D"/></g>
 </svg><div class="bt"><h1 id="hn">${n ? 'OLÁ, ' + esc(n.toUpperCase()) + '!' : 'OLÁ!'}</h1><p>${a ? a + ' ANOS · LÓGICA E MATEMÁTICA' : 'LÓGICA E MATEMÁTICA'}</p></div></div>
   <form class="namebox" id="nf"><input id="nm" maxlength="20" autocomplete="off" placeholder="ESCREVA O NOME DA CRIANÇA" value="${esc(n)}" aria-label="Nome da criança"><button type="submit">OK</button></form>
+  <div class="sexo"><button data-s="m" class="${DB.sexo === 'm' ? 'on' : ''}">👦 MENINO</button><button data-s="f" class="${DB.sexo === 'f' ? 'on' : ''}">👧 MENINA</button></div>
   <div class="ages">${Object.keys(AGES).map(x => `<button class="age${+x === a ? ' on' : ''}" data-a="${x}">${x}<small>ANOS</small></button>`).join('')}</div>
   ${a ? goalHTML() + instHTML() + `<div class="tiles">${AGES[a].list.map(([id], i) => { const g = META[id], st = DB.stars[skey(id)] || 0; return `<button class="tile" data-i="${i}" style="--c:${g.c}"><b style="${g.silSym ? 'filter:brightness(0) invert(1)' : ''}">${g.sym}</b><span>${g.n}</span><i>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</i></button>`; }).join('')}</div>`
       : `<div class="pick">👆 TOQUE NA IDADE DA CRIANÇA</div>`}
@@ -491,13 +501,14 @@ function home() {
   <details class="how"><summary>Para os adultos: como os jogos evoluem</summary>
   <p>Cada idade tem seus próprios jogos, níveis e meta diária de acertos (dá para ajustar com − e +). Os jogos sobem de nível sozinhos quando a criança acerta várias seguidas e descem quando ela erra duas seguidas, sempre dentro da faixa da idade escolhida.</p>
   <p>A progressão vai do concreto ao abstrato: primeiro figuras para contar, depois números. No "Ache o total", a criança procura, num grupo de números, aquele que é a soma (ou, a partir dos 8 anos, a multiplicação) de outros dois. Rodadas curtas e repetidas treinam a rapidez com os números, e a "Corrida" faz isso contra o relógio.</p>
-  <p>O visual é inspirado na Tropicália e no Cinema Novo, com a paisagem de Salvador (Elevador Lacerda, Mercado Modelo e a Baía de Todos-os-Santos). Todo dia aparece um fato sobre a cultura da Bahia. As instruções são faladas (🔈 repete). Pontos, metas e estrelas ficam guardados neste aparelho.</p></details>`;
+  <p>O visual é inspirado na Tropicália e no Cinema Novo, com a paisagem de Salvador (Elevador Lacerda, Mercado Modelo e a Baía de Todos-os-Santos). Todo dia aparece um fato sobre a cultura da Bahia. As instruções são faladas (🔈 repete). Pontos, metas e estrelas ficam guardados neste aparelho. Marcar menino ou menina serve só para a voz dizer "retado" ou "retada".</p></details>`;
   $('#nf').onsubmit = e => {
     e.preventDefault(); DB.name = $('#nm').value.trim(); save(); $('#nm').blur();
     $('#hn').textContent = NM() ? `OLÁ, ${NM().toUpperCase()}!` : 'OLÁ!';
     say(NM() ? `Olá, ${nmSay()}! ${AGE() ? 'Escolha um jogo.' : 'Agora toque na sua idade.'}` : 'Escolha a idade.');
   };
   $('#cf').onclick = () => say(fact());
+  app.querySelectorAll('.sexo button').forEach(b => b.onclick = () => { DB.sexo = DB.sexo === b.dataset.s ? '' : b.dataset.s; save(); app.querySelectorAll('.sexo button').forEach(x => x.classList.toggle('on', x.dataset.s === DB.sexo)); if (DB.sexo) say(`Você é ${RET()}!`); });
   app.querySelectorAll('.age').forEach(b => b.onclick = () => { DB.age = +b.dataset.a; save(); home(); say(`${NUMW[DB.age] || DB.age} anos! Escolha um jogo.`); });
   if (a) { bindGoal(); bindInst(); app.querySelectorAll('.tile').forEach(b => b.onclick = () => start(+b.dataset.i)); }
 }
@@ -809,8 +820,8 @@ function end() {
   if (race) { st = S.score >= 15 ? 3 : S.score >= 8 ? 2 : 1; DB.best[skey(S.id)] = Math.max(DB.best[skey(S.id)] || 0, S.score); }
   else { const lim = S.g.kind ? [2, 6] : [1, 4]; st = S.err <= lim[0] ? 3 : S.err <= lim[1] ? 2 : 1; }
   DB.stars[skey(S.id)] = Math.max(DB.stars[skey(S.id)] || 0, st); save();
-  app.innerHTML = `<div class="end"><div class="trophy">🏆</div><div class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div><h2>MUITO BEM${n ? ', ' + esc(n.toUpperCase()) : ''}!</h2>${race ? `<p>⭐ ${S.score} ACERTOS · RECORDE: ${DB.best[skey(S.id)]}</p>` : ''}<div class="btns"><button id="again">DE NOVO</button><button id="hm">INÍCIO</button></div></div>`;
-  say(race ? `Fim do tempo! Você acertou ${S.score}${n ? ', ' + nmSay() : ''}. Muito bem!` : `Parabéns${n ? ', ' + nmSay() : ''}! Você ganhou ${NUMW[st]} ${st === 1 ? 'estrela' : 'estrelas'}!`);
+  app.innerHTML = `<div class="end"><div class="trophy">🏆</div><div class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</div><h2>MASSA${n ? ', ' + esc(n.toUpperCase()) : ''}!</h2>${race ? `<p>⭐ ${S.score} ACERTOS · RECORDE: ${DB.best[skey(S.id)]}</p>` : ''}<div class="btns"><button id="again">DE NOVO</button><button id="hm">INÍCIO</button></div></div>`;
+  say(race ? `Fim do tempo! Você acertou ${S.score}${n ? ', ' + nmSay() : ''}. Show!` : `Porretada${n ? ', ' + nmSay() : ''}! Você ganhou ${st === 1 ? 'uma estrela' : NUMW[st] + ' estrelas'}!${RET() ? ' Você é ' + RET() + '!' : ''}`);
   $('#again').onclick = () => start(S.i); $('#hm').onclick = home;
 }
 
