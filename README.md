@@ -1,9 +1,10 @@
 # Jogos Infantis
 
-Jogos de lógica e matemática para crianças, feitos para o celular, com instruções narradas em voz alta.
+Jogos de lógica e matemática para crianças de 3 a 10 anos, feitos para o celular, com instruções narradas em voz alta.
 
-- `joca/` — Jogos do Joca (6 a 8 anos): soma, subtração, multiplicação, sequências, intruso, quanto vale, maior, memória e sudoku.
-- `timtim/` — Jogos de Timtim (4 anos): ligar figuras, sombras, diferenças, caminho, caça-palavra, sequência, contar, intruso e memória.
+- Escolha a idade da criança (3 a 10 anos): cada idade tem seus jogos, níveis e meta diária de acertos.
+- Escreva o nome da criança na tela inicial: o app passa a chamá-la pelo nome.
+- Pontos, estrelas e metas ficam guardados no próprio aparelho.
+- Pode ser instalado como aplicativo (botão "Instalar no aparelho").
 
-Cada app tem um espaço na tela inicial para escrever o nome da criança.
-Publicado com GitHub Pages: cada pasta é uma página HTML independente, sem instalação.
+Publicado com GitHub Pages: uma única página HTML, sem instalação de servidor.

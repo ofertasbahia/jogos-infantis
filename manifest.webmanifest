@@ -1,7 +1,7 @@
 {
-  "name": "Jogos do Joca",
-  "short_name": "Joca",
-  "description": "Jogos de lógica e matemática",
+  "name": "Jogos Infantis",
+  "short_name": "Jogos Infantis",
+  "description": "Jogos de lógica e matemática para crianças de 3 a 10 anos",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
