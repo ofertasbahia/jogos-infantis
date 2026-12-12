@@ -35,6 +35,9 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid
 .banner::before{top:2px}.banner::after{bottom:2px}
 .banner svg.sc{display:block;width:100%;height:auto}
 .banner .bt{padding:10px 16px 8px;color:#F3EAD7}
+.musb{position:absolute;right:10px;top:18px;width:46px;height:46px;border-radius:50%;background:#151311;color:#FFB000;font-size:22px;border:2px solid #F3EAD7;z-index:2}
+.musb.off{opacity:.45;filter:grayscale(1)}
+.top .musb{position:static;flex:none;width:52px;height:52px;background:var(--card);color:inherit;border:0;box-shadow:0 4px 0 rgba(0,0,0,.15)}
 .banner h1{font:400 clamp(28px,8.5vw,42px)/1 'Abril Fatface',Georgia,serif;margin:0;overflow-wrap:anywhere}
 .banner p{margin:4px 0 0;font-size:13px;font-weight:800;letter-spacing:.5px;color:#FFB000}
 .cult{background:#151311;color:#F3EAD7;border-radius:6px;padding:14px 16px;margin-top:14px;display:flex;gap:12px;align-items:flex-start}
@@ -241,8 +244,75 @@ const pickVoice = () => {
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
 function say(t) {
   if (!soundOn || !t) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 0.9; u.pitch = 1.0; if (voice) u.voice = voice; speechSynthesis.speak(u); } catch (e) {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 0.95; u.pitch = 1.12; u.volume = 1; if (voice) u.voice = voice; u.onstart = () => duck(true); u.onend = u.onerror = () => duck(false); speechSynthesis.speak(u); } catch (e) {}
 }
+
+
+// ================= trilha (composição original, gerada no aparelho) =================
+// Levada suave inspirada no ijexá baiano: agogô, ganzá, tambor grave, acordes e melodia.
+const MUS = { on: DB.music !== false, out: null, timer: null, next: 0, step: 0, bar: 0, mel: [] };
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+const CH = [[48, 52, 55, 59, 62], [45, 48, 52, 55, 59], [50, 53, 57, 60, 64], [43, 47, 50, 53, 57]];
+const SCALE = [60, 62, 64, 67, 69, 72, 74, 76];
+let noiseBuf = null;
+function tone(t, f, dur, vol, type) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(MUS.out); o.start(t); o.stop(t + dur + 0.05);
+}
+function drum(t, vol) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.25);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+  o.connect(g); g.connect(MUS.out); o.start(t); o.stop(t + 0.5);
+}
+function shaker(t, vol) {
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.1), ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  n.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = 6000;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  n.connect(f); f.connect(g); g.connect(MUS.out); n.start(t); n.stop(t + 0.08);
+}
+function newPhrase() {
+  const steps = [0, 3, 6, 8, 10, 12, 14].filter(() => Math.random() < 0.55);
+  let i = R(1, SCALE.length - 2);
+  MUS.mel = steps.map(st => { i = Math.max(0, Math.min(SCALE.length - 1, i + pick([-2, -1, 1, 1, 2, 0]))); return [st, SCALE[i]]; });
+}
+function musTick() {
+  if (!MUS.out) return;
+  const sd = 60 / 92 / 4;
+  while (MUS.next < ac.currentTime + 0.15) {
+    const t = MUS.next, st = MUS.step % 16, ch = CH[MUS.bar % 4];
+    const ago = { 0: 1046, 3: 784, 6: 784, 8: 1046, 10: 1046, 12: 784, 14: 784 };
+    if (ago[st]) tone(t, ago[st], 0.12, 0.035, 'sine');
+    shaker(t, st % 2 ? 0.006 : 0.012);
+    if (st === 0 || st === 8) drum(t, 0.22); else if (st === 14) drum(t, 0.12);
+    if (st === 0) { ch.forEach((m, k) => tone(t + k * 0.02, mf(m), sd * 15, 0.022, 'triangle')); newPhrase(); }
+    for (const [ms, m] of MUS.mel) if (ms === st) tone(t, mf(m), 0.4, 0.05, 'triangle');
+    MUS.next += sd; MUS.step++; if (MUS.step % 16 === 0) MUS.bar++;
+  }
+}
+function musStart() {
+  if (!MUS.on || MUS.timer) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    MUS.out = ac.createGain(); MUS.out.gain.value = 0.0001; MUS.out.connect(ac.destination);
+    MUS.out.gain.exponentialRampToValueAtTime(0.55, ac.currentTime + 2.5);
+    MUS.next = ac.currentTime + 0.1; MUS.step = 0; MUS.bar = 0;
+    MUS.timer = setInterval(musTick, 40);
+  } catch (e) {}
+}
+function musStop() {
+  clearInterval(MUS.timer); MUS.timer = null;
+  const o = MUS.out; MUS.out = null;
+  if (o) try { o.gain.setTargetAtTime(0.0001, ac.currentTime, 0.25); setTimeout(() => o.disconnect(), 1500); } catch (e) {}
+}
+function duck(on) { if (MUS.out) try { MUS.out.gain.setTargetAtTime(on ? 0.18 : 0.55, ac.currentTime, 0.15); } catch (e) {} }
+function musToggle() { MUS.on = !MUS.on; DB.music = MUS.on; save(); MUS.on ? musStart() : musStop(); document.querySelectorAll('.musb').forEach(b => b.classList.toggle('off', !MUS.on)); }
+document.addEventListener('pointerdown', () => { if (MUS.on && !MUS.timer) musStart(); }, { capture: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) musStop(); });
 
 // ================= ages =================
 // [jogo, nível mínimo, nível máximo]
@@ -510,7 +580,7 @@ const skey = id => AGE() + '-' + id;
 function home() {
   try { speechSynthesis.cancel(); } catch (e) {}
   const n = NM(), a = AGE();
-  app.innerHTML = `<div class="banner"><svg class="sc" viewBox="0 0 360 160" aria-hidden="true">
+  app.innerHTML = `<div class="banner"><button class="musb${MUS.on ? '' : ' off'}" id="musb" aria-label="Música">🎵</button><svg class="sc" viewBox="0 0 360 160" aria-hidden="true">
 <rect width="360" height="160" fill="#F3EAD7"/>
 <g transform="translate(212,50)"><circle r="40" fill="#FFB000"/><circle r="31" fill="#FF5F00"/><circle r="22" fill="#E4007C"/><circle r="13" fill="#FFB000"/><circle r="5" fill="#151311"/></g>
 <path d="M248,160 L256,96 L262,58 L300,54 L360,50 L360,160Z" fill="#9b7a52" stroke="#151311" stroke-width="2"/>
@@ -535,6 +605,8 @@ function home() {
   <details class="how"><summary>Para os adultos: como os jogos evoluem</summary>
   <p>Cada idade tem seus próprios jogos, níveis e meta diária de acertos (dá para ajustar com − e +). Os jogos sobem de nível sozinhos quando a criança acerta várias seguidas e descem quando ela erra duas seguidas, sempre dentro da faixa da idade escolhida.</p>
   <p>A progressão vai do concreto ao abstrato: primeiro figuras para contar, depois números. No "Ache o total", a criança procura, num grupo de números, aquele que é a soma (ou, a partir dos 8 anos, a multiplicação) de outros dois. Rodadas curtas e repetidas treinam a rapidez com os números, e a "Corrida" faz isso contra o relógio.</p>
+  <p><b>Voz mais natural:</b> a voz é a do próprio aparelho. No iPhone: Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Português (Brasil) → baixe uma voz "Aprimorada" ou "Premium" (por exemplo, Luciana). No Android: Configurações → Acessibilidade → Saída de texto para fala → Mecanismo do Google → Instalar dados de voz → Português (Brasil). O app passa a usar a melhor voz instalada.</p>
+  <p>A música de fundo é uma composição original, tocada pelo próprio app (botão 🎵 liga e desliga).</p>
   <p>O visual é inspirado na Tropicália e no Cinema Novo, com a paisagem de Salvador (Elevador Lacerda, Mercado Modelo e a Baía de Todos-os-Santos). Todo dia aparece um fato sobre a cultura da Bahia. As instruções são faladas (🔈 repete). Pontos, metas e estrelas ficam guardados neste aparelho. Marcar menino ou menina serve só para a voz dizer "retado" ou "retada".</p></details>`;
   $('#nf').onsubmit = e => {
     e.preventDefault(); DB.name = $('#nm').value.trim(); save(); $('#nm').blur();
@@ -545,6 +617,7 @@ function home() {
   app.querySelectorAll('.sexo button').forEach(b => b.onclick = () => { DB.sexo = DB.sexo === b.dataset.s ? '' : b.dataset.s; save(); app.querySelectorAll('.sexo button').forEach(x => x.classList.toggle('on', x.dataset.s === DB.sexo)); if (DB.sexo) say(`Você é ${RET()}!`); });
   app.querySelectorAll('.age').forEach(b => b.onclick = () => { DB.age = +b.dataset.a; save(); home(); say(`${NUMW[DB.age] || DB.age} anos! Escolha um jogo.`); });
   bindInst();
+  $('#musb').onclick = e => { e.stopPropagation(); musToggle(); };
   if (a) { bindGoal(); app.querySelectorAll('.tile').forEach(b => b.onclick = () => start(+b.dataset.i)); }
 }
 
@@ -562,11 +635,12 @@ function start(i) {
 const keepLvl = () => { DB.lvl[skey(S.id)] = S.lvl; save(); };
 function topBar() {
   const n = NM();
-  return `<div class="top"><button class="round" id="back" aria-label="Voltar">←</button><div class="mid"><div class="who">${esc(n.toUpperCase())}</div><div class="pc" id="pc">⭐ ${todayHits()}/${goalOf()}</div>${S.g.kind === 'corrida' ? '' : `<div class="dots">${Array.from({ length: S.total }, (_, i) => `<s class="${i < S.round ? 'd' : i === S.round ? 'n' : ''}"></s>`).join('')}</div>`}</div><button class="round" id="snd" aria-label="Som">${soundOn ? '🔊' : '🔇'}</button></div>`;
+  return `<div class="top"><button class="round" id="back" aria-label="Voltar">←</button><div class="mid"><div class="who">${esc(n.toUpperCase())}</div><div class="pc" id="pc">⭐ ${todayHits()}/${goalOf()}</div>${S.g.kind === 'corrida' ? '' : `<div class="dots">${Array.from({ length: S.total }, (_, i) => `<s class="${i < S.round ? 'd' : i === S.round ? 'n' : ''}"></s>`).join('')}</div>`}</div><button class="musb${MUS.on ? '' : ' off'}" id="musb" aria-label="Música">🎵</button><button class="round" id="snd" aria-label="Som">${soundOn ? '🔊' : '🔇'}</button></div>`;
 }
 const head = title => topBar() + `<div class="qt">${title}<button id="rep" aria-label="Ouvir">🔈</button></div>`;
 function bindTop(sayText) {
   $('#back').onclick = () => { clearTimers(); home(); };
+  $('#musb').onclick = musToggle;
   $('#snd').onclick = () => { soundOn = !soundOn; $('#snd').textContent = soundOn ? '🔊' : '🔇'; if (!soundOn) try { speechSynthesis.cancel(); } catch (e) {} };
   const r = $('#rep'); if (r) r.onclick = () => say(sayText);
 }
