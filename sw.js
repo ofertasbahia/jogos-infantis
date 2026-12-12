@@ -1,12 +1,20 @@
-const C = 'jogos-infantis-v2';
+const C = 'jogos-infantis-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const same = new URL(req.url).origin === location.origin;
+  if (req.mode === 'navigate') {
+    // página: sempre tenta a versão nova primeiro; sem internet, usa a guardada
+    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put('./index.html', cp)); return r; })
+      .catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
+    return;
+  }
   e.respondWith(caches.open(C).then(async c => {
-    const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r && r.ok && new URL(e.request.url).origin === location.origin) c.put(e.request, r.clone()); return r; }).catch(() => hit);
+    const hit = await c.match(req, { ignoreSearch: true });
+    const net = fetch(req).then(r => { if (r && r.ok && same) c.put(req, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   }));
 });

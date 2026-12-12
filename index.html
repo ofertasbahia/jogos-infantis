@@ -10,6 +10,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jogos Infantis">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,6 +78,15 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid
 .goal.ok .gt span{color:var(--ok)}
 .inst{display:none;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--blue);color:#fff;border-radius:18px;padding:12px;font-size:20px;font-weight:800;margin-bottom:12px;box-shadow:0 5px 0 rgba(0,0,0,.15)}
 .inst.on{display:flex}
+.ihelp{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--card);border:2px solid #151311;border-radius:14px;padding:10px;font-size:17px;font-weight:800;margin-bottom:12px}
+.warnapp{background:#E4007C;color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px;line-height:1.35}
+.sheet{position:fixed;inset:0;background:rgba(10,10,10,.6);display:flex;align-items:flex-end;justify-content:center;z-index:60}
+.sheet .in{background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 18px 26px;max-width:560px;width:100%;max-height:85vh;overflow:auto;font-size:16px;font-weight:500;line-height:1.45}
+.sheet h3{font:400 24px/1.1 'Abril Fatface',Georgia,serif;margin:0 0 8px}
+.sheet h4{margin:14px 0 4px;font-size:17px;font-weight:800}
+.sheet ol{margin:0;padding-left:22px}
+.sheet .x{position:static;opacity:1}
+.sheet button.cl{margin-top:16px;width:100%;background:#151311;color:#F3EAD7;border-radius:14px;padding:12px;font-size:20px;font-weight:800}
 .ihint{background:var(--card);border-radius:16px;padding:10px 14px;margin-bottom:12px;font-size:15px;text-align:center}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .round{width:52px;height:52px;border-radius:50%;background:var(--card);font-size:26px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.15);flex:none}
@@ -460,16 +470,39 @@ function bindGoal() {
 // ================= install (PWA) =================
 let instEvt = null;
 const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const UA = navigator.userAgent || '';
+const isIOS = /iphone|ipad|ipod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const isAndroid = /android/i.test(UA);
+const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Messenger|TikTok|Twitter|; wv\)/i.test(UA) || (isIOS && !/Safari/i.test(UA));
+const iosNotSafari = isIOS && /CriOS|FxiOS|EdgiOS|OPiOS/i.test(UA);
+function installHelp() {
+  const d = document.createElement('div'); d.className = 'sheet';
+  d.innerHTML = `<div class="in"><h3>Como instalar o app</h3>
+  ${inApp ? '<div class="warnapp">Você abriu o link dentro de outro aplicativo (WhatsApp, Instagram...). Nesses lugares não dá para instalar. Toque nos três pontinhos ou no ícone de compartilhar e escolha <b>Abrir no navegador</b> (Chrome ou Safari).</div>' : ''}
+  <h4>📱 Android (Chrome)</h4><ol><li>Abra o link no <b>Chrome</b>.</li><li>Toque no botão <b>📥 Instalar no aparelho</b>, se ele aparecer.</li><li>Se não aparecer: toque nos <b>três pontinhos ⋮</b> no canto de cima e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li></ol>
+  <h4>📱 Samsung (Samsung Internet)</h4><ol><li>Toque no menu <b>☰</b> embaixo.</li><li>Escolha <b>Adicionar página a</b> → <b>Tela inicial</b>.</li></ol>
+  <h4>🍎 iPhone e iPad</h4><ol><li>Abra o link no <b>Safari</b>${iosNotSafari ? ' (você está em outro navegador; copie o link e abra no Safari)' : ''}.</li><li>Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Role e toque em <b>Adicionar à Tela de Início</b>, depois em <b>Adicionar</b>.</li></ol>
+  <h4>💻 Computador (Chrome ou Edge)</h4><ol><li>Clique no ícone de instalar na barra de endereço, ou no menu ⋮ → <b>Instalar Jogos Infantis</b>.</li></ol>
+  <p>Depois de instalado, o app aparece com o ícone do cachorrinho e funciona até sem internet.</p>
+  <button class="cl">ENTENDI</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector('.cl').onclick = () => d.remove();
+  d.onclick = e => { if (e.target === d) d.remove(); };
+}
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; const b = $('#inst'); if (b) b.classList.add('on'); });
 window.addEventListener('appinstalled', () => { instEvt = null; const b = $('#inst'); if (b) b.classList.remove('on'); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/claude|claudeusercontent/.test(location.hostname)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 function instHTML() {
-  if (standalone()) return '';
-  return `<button class="inst${instEvt ? ' on' : ''}" id="inst">📥 INSTALAR NO APARELHO</button>` +
-    (isIOS && /github\.io$/.test(location.hostname) ? '<div class="ihint">Para instalar no iPhone/iPad: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>.</div>' : '');
+  if (standalone() || !/github\.io$|localhost/.test(location.hostname)) return '';
+  return (inApp ? '<div class="warnapp">Para instalar, abra este link no navegador (Chrome ou Safari), e não dentro do WhatsApp ou do Instagram.</div>' : '') +
+    `<button class="inst${instEvt ? ' on' : ''}" id="inst">📥 INSTALAR NO APARELHO</button>` +
+    `<button class="ihelp" id="ihelp">📲 ${isIOS ? 'COMO INSTALAR NO IPHONE' : 'COMO INSTALAR O APP'}</button>`;
 }
-function bindInst() { const b = $('#inst'); if (b) b.onclick = async () => { if (!instEvt) return; try { instEvt.prompt(); await instEvt.userChoice; } catch (e) {} instEvt = null; b.classList.remove('on'); }; }
+function bindInst() {
+  const b = $('#inst');
+  if (b) b.onclick = async () => { if (!instEvt) { installHelp(); return; } try { instEvt.prompt(); await instEvt.userChoice; } catch (e) {} instEvt = null; b.classList.remove('on'); };
+  const h = $('#ihelp'); if (h) h.onclick = installHelp;
+}
 
 // ================= home =================
 const PUP = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g stroke="#1b2559" stroke-width="1" stroke-linejoin="round"><ellipse cx="-7" cy="1" rx="3.2" ry="6" transform="rotate(18 -7 1)" fill="#8B5E3C"/><ellipse cx="7" cy="1" rx="3.2" ry="6" transform="rotate(-18 7 1)" fill="#8B5E3C"/><ellipse cx="0" cy="0" rx="7.2" ry="6.8" fill="#fff"/><ellipse cx="0" cy="3" rx="3.6" ry="2.6" fill="#fff"/></g><circle cx="-2.6" cy="-1.2" r="1.1" fill="#1b2559"/><circle cx="2.6" cy="-1.2" r="1.1" fill="#1b2559"/><ellipse cx="0" cy="1.8" rx="1.5" ry="1.05" fill="#1b2559"/><path d="M-1.6,3.6 Q0,4.9 1.6,3.6" fill="none" stroke="#1b2559" stroke-width=".8" stroke-linecap="round"/><path d="M-.7,4.2 Q0,6.2 .7,4.2Z" fill="#E63946"/></svg>`;
@@ -495,7 +528,8 @@ function home() {
   <form class="namebox" id="nf"><input id="nm" maxlength="20" autocomplete="off" placeholder="ESCREVA O NOME DA CRIANÇA" value="${esc(n)}" aria-label="Nome da criança"><button type="submit">OK</button></form>
   <div class="sexo"><button data-s="m" class="${DB.sexo === 'm' ? 'on' : ''}">👦 MENINO</button><button data-s="f" class="${DB.sexo === 'f' ? 'on' : ''}">👧 MENINA</button></div>
   <div class="ages">${Object.keys(AGES).map(x => `<button class="age${+x === a ? ' on' : ''}" data-a="${x}">${x}<small>ANOS</small></button>`).join('')}</div>
-  ${a ? goalHTML() + instHTML() + `<div class="tiles">${AGES[a].list.map(([id], i) => { const g = META[id], st = DB.stars[skey(id)] || 0; return `<button class="tile" data-i="${i}" style="--c:${g.c}"><b style="${g.silSym ? 'filter:brightness(0) invert(1)' : ''}">${g.sym}</b><span>${g.n}</span><i>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</i></button>`; }).join('')}</div>`
+  ${instHTML()}
+  ${a ? goalHTML() + `<div class="tiles">${AGES[a].list.map(([id], i) => { const g = META[id], st = DB.stars[skey(id)] || 0; return `<button class="tile" data-i="${i}" style="--c:${g.c}"><b style="${g.silSym ? 'filter:brightness(0) invert(1)' : ''}">${g.sym}</b><span>${g.n}</span><i>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</i></button>`; }).join('')}</div>`
       : `<div class="pick">👆 TOQUE NA IDADE DA CRIANÇA</div>`}
   <div class="cult"><div><b>CULTURA DA BAHIA</b><p>${esc(fact())}</p></div><button id="cf" aria-label="Ouvir">🔈</button></div>
   <details class="how"><summary>Para os adultos: como os jogos evoluem</summary>
@@ -510,7 +544,8 @@ function home() {
   $('#cf').onclick = () => say(fact());
   app.querySelectorAll('.sexo button').forEach(b => b.onclick = () => { DB.sexo = DB.sexo === b.dataset.s ? '' : b.dataset.s; save(); app.querySelectorAll('.sexo button').forEach(x => x.classList.toggle('on', x.dataset.s === DB.sexo)); if (DB.sexo) say(`Você é ${RET()}!`); });
   app.querySelectorAll('.age').forEach(b => b.onclick = () => { DB.age = +b.dataset.a; save(); home(); say(`${NUMW[DB.age] || DB.age} anos! Escolha um jogo.`); });
-  if (a) { bindGoal(); bindInst(); app.querySelectorAll('.tile').forEach(b => b.onclick = () => start(+b.dataset.i)); }
+  bindInst();
+  if (a) { bindGoal(); app.querySelectorAll('.tile').forEach(b => b.onclick = () => start(+b.dataset.i)); }
 }
 
 // ================= engine =================

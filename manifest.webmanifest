@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFD23F",
-  "theme_color": "#FFD23F",
+  "background_color": "#F3EAD7",
+  "theme_color": "#151311",
   "icons": [
     {
       "src": "icon-192.png",
@@ -26,5 +26,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./"
 }
